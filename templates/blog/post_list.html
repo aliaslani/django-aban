@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title|default:app_name }}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        {{ site }}
+        {% for post in posts %}
+
+            <h2>
+                {{ post.title }}
+                {{ post.created_at }}
+            </h2>
+        {% endfor %}
+    </div>
+</body>
+
+</html>

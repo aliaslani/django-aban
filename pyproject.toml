@@ -4,6 +4,11 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "Django>=5.2,<5.3",
+    "django-filter>=26.2",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.1",
+    "djangorestframework-stubs>=3.18.2",
+    "drf-spectacular>=0.30.0",
     "ruff>=0.17.6",
 ]
 [tool.uv]

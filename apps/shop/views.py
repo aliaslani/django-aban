@@ -13,6 +13,8 @@ from .forms import PricingForm, ProductForm, ProductUpdateForm
 from .models import Product
 from .repositories import DjangoProductRepository
 from .services import CartLine, PricingService, ProductService
+from rest_framework.response import Response
+from rest_framework.decorators import api_view
 from django.views import View
 # def product_list(request):
 #     products = Prouct.object.all()
@@ -115,3 +117,13 @@ class ProductPricingView(PageTitleMixin, FormView):
             form.add_error(None, str(exc))
             return self.form_invalid(form)
         return self.render_to_response(self.get_context_data(form=form, result=result))
+
+
+@api_view(['GET'])
+def health_check(request):
+    return Response({
+        "status": "healthy",
+        "project": "Bazarche",
+        "version": "1.0"
+    })
+

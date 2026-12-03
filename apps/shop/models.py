@@ -8,7 +8,18 @@ from apps.core.models import TimeStampedModel
 from .querysets import ProductManager
 
 
+class Category(TimeStampedModel):
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+
+
 class Product(TimeStampedModel):
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     price = models.DecimalField(
