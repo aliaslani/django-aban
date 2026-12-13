@@ -4,17 +4,37 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def assign_category(apps, schema_editor):
+    database = schema_editor.connection.alias
+    Category = apps.get_model("shop", "Category")
+    Product = apps.get_model("shop", "Product")
+    category, _ = Category.objects.using(database).get_or_create(
+        slug="general", defaults={"name": "General"}
+    )
+    Product.objects.using(database).filter(category__isnull=True).update(
+        category_id=category.pk
+    )
+
+
 class Migration(migrations.Migration):
+    dependencies = (("shop", "0002_category"),)
 
-    dependencies = [
-        ('shop', '0002_category'),
-    ]
-
-    operations = [
+    operations = (
         migrations.AddField(
-            model_name='product',
-            name='category',
-            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.PROTECT, to='shop.category'),
-            preserve_default=False,
+            model_name="product",
+            name="category",
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                to="shop.category",
+            ),
         ),
-    ]
+        migrations.RunPython(assign_category, migrations.RunPython.noop),
+        migrations.AlterField(
+            model_name="product",
+            name="category",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, to="shop.category"
+            ),
+        ),
+    )

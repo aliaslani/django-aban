@@ -1,21 +1,20 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.db import models
-from django.db.models import QuerySet
-from django.shortcuts import get_object_or_404, render
-from django.urls import reverse_lazy, reverse
+from django.shortcuts import get_object_or_404
+from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
 from apps.core.exceptions import DomainError
 from apps.core.mixins import PageTitleMixin, StaffRequiredMixin
 
+from .dto import CartLine
 from .forms import PricingForm, ProductForm, ProductUpdateForm
 from .models import Product
 from .repositories import DjangoProductRepository
-from .services import CartLine, PricingService, ProductService
-from rest_framework.response import Response
-from rest_framework.decorators import api_view
-from django.views import View
+from .services import PricingService, ProductService
+
 # def product_list(request):
 #     products = Prouct.object.all()
 #     return render(request, 'product_list.html', {'products':products})
@@ -34,6 +33,7 @@ from django.views import View
 # #     def get_queryset(self) -> QuerySet[_M]:
 # #         return Product.objects.active()
 # #
+
 
 class ProductBaseListView(PageTitleMixin, ListView):
     model = Product
@@ -66,7 +66,6 @@ class ProductDetailView(PageTitleMixin, DetailView):
 
     def get_queryset(self):
         return Product.objects.active()
-
 
 
 class ProductCreateView(
@@ -119,11 +118,6 @@ class ProductPricingView(PageTitleMixin, FormView):
         return self.render_to_response(self.get_context_data(form=form, result=result))
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 def health_check(request):
-    return Response({
-        "status": "healthy",
-        "project": "Bazarche",
-        "version": "1.0"
-    })
-
+    return Response({"status": "healthy", "project": "Bazarche", "version": "1.0"})

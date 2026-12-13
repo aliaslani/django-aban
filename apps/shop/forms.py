@@ -6,7 +6,7 @@ from .models import Product
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "description", "price", "stock", "is_active"]
+        fields = ("category", "name", "description", "price", "stock", "is_active")
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
@@ -17,7 +17,7 @@ class ProductForm(forms.ModelForm):
 
 class ProductUpdateForm(ProductForm):
     class Meta(ProductForm.Meta):
-        fields = ["name", "description", "price", "is_active"]
+        fields = ("name", "description", "price", "is_active")
 
     def save(self, commit=True):
         instance = super().save(commit=False)

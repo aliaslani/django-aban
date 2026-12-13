@@ -3,17 +3,16 @@ from unittest import TestCase
 
 from apps.core.exceptions import InsufficientStockError, ProductUnavailableError
 from apps.shop.dto import CartLine, ProductDTO
+from apps.shop.repositories import InMemoryProductRepository
 from apps.shop.services import PricingService
-
-
-class FakeRepository:
-    def get_many(self, ids):
-        return {1: ProductDTO(1, "Laptop", Decimal("1200.00"), 10), 1: ProductDTO(2, "Camera", Decimal("1100.00"), 1)} if 1 in ids else {}
 
 
 class PricingTests(TestCase):
     def setUp(self):
-        self.service = PricingService(FakeRepository())
+        repository = InMemoryProductRepository(
+            [ProductDTO(1, "Laptop", Decimal("1200.00"), 10)]
+        )
+        self.service = PricingService(repository)
 
     def test_discount(self):
         result = self.service.calculate([CartLine(1, 2)])

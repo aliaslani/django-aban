@@ -2,13 +2,14 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.shop.models import Product
+from apps.shop.models import Category, Product
 
 
 class ViewTests(TestCase):
     def setUp(self):
+        self.category = Category.objects.create(name="Computers", slug="computers")
         self.product = Product.objects.create(
-            name="Hidden", price="20.00", is_active=False
+            category=self.category, name="Hidden", price="20.00", is_active=False
         )
 
     def test_hidden_product(self):
@@ -29,9 +30,17 @@ class ViewTests(TestCase):
             username="admin", password="test-password-123"
         )
         self.client.force_login(user)
+        fields = {"name": "Keyboard", "price": "75.00", "stock": 20, "is_active": "on"}
+        response = self.client.post(reverse("product-create"), fields)
+        self.assertFormError(
+            response.context["form"], "category", "This field is required."
+        )
+
         response = self.client.post(
             reverse("product-create"),
-            {"name": "Keyboard", "price": "75.00", "stock": 20, "is_active": "on"},
+            {**fields, "category": self.category.pk},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Product.objects.filter(name="Keyboard").exists())
+        self.assertTrue(
+            Product.objects.filter(name="Keyboard", category=self.category).exists()
+        )

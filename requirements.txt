@@ -1,1 +1,4 @@
 Django>=5.2,<5.3
+django-filter>=26.2
+djangorestframework>=3.18.3
+drf-spectacular>=0.30.0
