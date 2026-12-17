@@ -1,6 +1,10 @@
 import os
 from pathlib import Path
 
+import rest_framework
+import rest_framework.authentication
+import rest_framework.permissions
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-local-classroom-only")
 DEBUG = True
@@ -32,7 +36,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
-
+SITE_ID = 1
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -53,6 +57,15 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
 }
+
+REST_FRAMEWROK = {
+        'DEFAULT_AUTHENTICATION_CLASSES': [
+            rest_framework.authentication.BasicAuthentication,
+            rest_framework.authentication.SessionAuthentication,
+        ],
+        'DEFAULT_PERMISSION_CLASSES': [rest_framework.permissions.IsAuthenticated]
+}
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},

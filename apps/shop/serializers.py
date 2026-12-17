@@ -17,12 +17,33 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    category_detail = CategorySerializer(read_only=True, source="category")
+    is_available = serializers.SerializerMethodField()
+    stock_status = serializers.SerializerMethodField()
+
+    # out_of_stock => 0
+    # low_stock => 1 to 5
+    # in_stock => more than 5
+    def get_stock_status(self, obj):
+        if obj.stock == 0:
+            return "out_of_stock"
+        elif obj.stock <= 5:
+            return "low_stock"
+        return "in_stock"
+
+    def get_is_available(self, obj):
+        return bool(obj.is_active and obj.stock)
+    
+
     class Meta:
         model = Product
         fields = (
             "id",
             "category",
+            "category_detail",
+            "stock_status",
             "name",
+            "is_available",
             "price",
             "stock",
             "description",

@@ -2,16 +2,21 @@ from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
-from rest_framework.decorators import api_view
+from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView, detail
+from rest_framework.authentication import BasicAuthentication, SessionAuthentication
+from rest_framework.decorators import api_view, action, permission_classes
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.views import APIView
+from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
-
+from rest_framework import status
 from apps.core.exceptions import DomainError
 from apps.core.mixins import PageTitleMixin, StaffRequiredMixin
+from apps.shop.serializers import CategorySerializer, ProductSerializer
 
 from .dto import CartLine
 from .forms import PricingForm, ProductForm, ProductUpdateForm
-from .models import Product
+from .models import Category, Product
 from .repositories import DjangoProductRepository
 from .services import PricingService, ProductService
 
@@ -121,3 +126,94 @@ class ProductPricingView(PageTitleMixin, FormView):
 @api_view(["GET"])
 def health_check(request):
     return Response({"status": "healthy", "project": "Bazarche", "version": "1.0"})
+
+
+@api_view(['GET','POST'])
+def product_list(request):
+    if request.method == 'GET':
+        products = Product.objects.select_related("category").all()
+        serializer = ProductSerializer(products, many=True)
+        return Response(
+            serializer.data
+        )
+    serializer = ProductSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(
+        serializer.data,
+        status = status.HTTP_201_CREATED
+    )
+
+@api_view(['GET','PUT','PATCH','DELETE'])
+def product_detail(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'GET':
+        serializer = ProductSerializer(product)
+        return Response(serializer.data)
+    elif request.method in ['PUT','PATCH']:
+        serializer = ProductSerializer(product, data=request.data,partial=request.method == 'PATCH')
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            serializer.data, status=status.HTTP_201_CREATED
+        )
+    product.delete()
+    return Response(
+        status=status.HTTP_204_NO_CONTENT
+    )
+
+
+
+class ProductViewSet(ModelViewSet):
+    queryset = Product.objects.select_related('category').all()
+    serializer_class = ProductSerializer
+
+    @action(methods=['get'], detail=False)
+    def available(self, request):
+        queryset = self.get_queryset().filter(is_active=True, stock__gt=0)
+        queryset = self.filter_queryset(queryset)
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(
+                serializer.data
+            )
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(
+            serializer.data
+        )
+
+    @action(methods=['post'], detail=True, permission_classes=[IsAdminUser])
+    def deactivate(self, request, pk=None):
+        product= self.get_object()
+        product.is_active = False
+        product.save(update_fields=['is_active'])
+        return Response(
+            {"message": "Product deactivate"},
+            status=status.HTTP_200_OK
+        )
+
+
+
+    
+
+
+class CategoryViewSet(ModelViewSet):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
+
+class ProfileAPIView(APIView):
+    authentication_classes = [BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(
+            {
+                "id": request.user.pk,
+                "username": request.user.get_username(),
+                "email": request.user.email
+
+            }
+        )
