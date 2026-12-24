@@ -5,7 +5,10 @@ from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import include, path
 from django.views.generic import RedirectView
-
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
 from apps.shop.views import ProfileAPIView
 
 
@@ -31,4 +34,6 @@ urlpatterns = [
     path("blog/", include("apps.blog.urls")),
     path('api-auth/', include('rest_framework.urls')),
     path('profile/', ProfileAPIView.as_view(),),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]

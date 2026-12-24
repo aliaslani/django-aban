@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "drf_spectacular",
+    'rest_framework_simplejwt',
     "apps.core",
     "apps.shop",
     "apps.blog",
@@ -60,12 +61,30 @@ DATABASES = {
 
 REST_FRAMEWROK = {
         'DEFAULT_AUTHENTICATION_CLASSES': [
-            rest_framework.authentication.BasicAuthentication,
-            rest_framework.authentication.SessionAuthentication,
+            'rest_framework_simplejwt.authentication.JWTAuthentication',
+            # 'rest_framework.authentication.BasicAuthentication',
+            'rest_framework.authentication.SessionAuthentication',
         ],
-        'DEFAULT_PERMISSION_CLASSES': [rest_framework.permissions.IsAuthenticated]
+        'DEFAULT_PERMISSION_CLASSES': [rest_framework.permissions.IsAuthenticated],
+        'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+        'PAGE_SIZE': 2
 }
+REST_FRAMEWROK.update({
+    'DEFAULT_FILTER_BACKENDS': [
+        'django_filters.rest_framework.DjangoFilterBackend',
+        'rest_framework.filters.SearchFilter',
+        'rest_framwork.filters.OrderingFilter',
+        ],
+})
 
+CACHES = {
+    'default':
+    {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'bazarche-cache',
+        'TIMEOUT': 300,
+    }
+}
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},

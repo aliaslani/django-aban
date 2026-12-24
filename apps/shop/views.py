@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.shortcuts import get_object_or_404
@@ -5,21 +7,24 @@ from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView, detail
 from rest_framework.authentication import BasicAuthentication, SessionAuthentication
 from rest_framework.decorators import api_view, action, permission_classes
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import  AllowAny, IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework import status
 from apps.core.exceptions import DomainError
 from apps.core.mixins import PageTitleMixin, StaffRequiredMixin
+from apps.shop.filters import ProductFilter
 from apps.shop.serializers import CategorySerializer, ProductSerializer
-
+from apps.shop.permissions import IsAdminOrReadOnly
 from .dto import CartLine
 from .forms import PricingForm, ProductForm, ProductUpdateForm
 from .models import Category, Product
 from .repositories import DjangoProductRepository
 from .services import PricingService, ProductService
-
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.pagination import PageNumberPagination
+from apps.shop.paginations import StandardPagination
 # def product_list(request):
 #     products = Prouct.object.all()
 #     return render(request, 'product_list.html', {'products':products})
@@ -167,6 +172,33 @@ def product_detail(request, pk):
 class ProductViewSet(ModelViewSet):
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
+    permission_classes = [IsAdminOrReadOnly]
+    filter_backends = [DjangoFilterBackend] 
+    filterset_class = ProductFilter
+    search_fields = [
+        'name',
+        'description',
+        'category__name',
+    ]
+    ordering_fields = [
+        'price',
+        'name',
+        'created_at',
+    ]
+    ordering = ['-created_at', '-id']
+
+    pagination_class = StandardPagination
+
+    def get_permissions(self):
+        if self.action in [
+            'list',
+            'get',
+            'available'
+            ]:
+            return [AllowAny()]
+        return [IsAdminOrReadOnly()]
+
+
 
     @action(methods=['get'], detail=False)
     def available(self, request):
