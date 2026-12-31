@@ -1,10 +1,11 @@
+from calendar import c
 import os
 from pathlib import Path
 
 import rest_framework
 import rest_framework.authentication
 import rest_framework.permissions
-
+from celery.schedules import crontab
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-local-classroom-only")
 DEBUG = True
@@ -24,6 +25,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.shop",
     "apps.blog",
+    "django_celery_beat",
 ]
 MIDDLEWARE = [
     "apps.core.middleware.RequestIDMiddleware",
@@ -59,30 +61,58 @@ DATABASES = {
     "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
 }
 
-REST_FRAMEWROK = {
+REST_FRAMEWORK = {
         'DEFAULT_AUTHENTICATION_CLASSES': [
+            'rest_framework.authentication.SessionAuthentication',
             'rest_framework_simplejwt.authentication.JWTAuthentication',
             # 'rest_framework.authentication.BasicAuthentication',
-            'rest_framework.authentication.SessionAuthentication',
         ],
-        'DEFAULT_PERMISSION_CLASSES': [rest_framework.permissions.IsAuthenticated],
+        'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
         'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-        'PAGE_SIZE': 2
+        'PAGE_SIZE': 2,
+        'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle'
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '10/day',
+        'user': '10/day'
+    },
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
-REST_FRAMEWROK.update({
+REST_FRAMEWORK.update({
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
-        'rest_framwork.filters.OrderingFilter',
+        'rest_framework.filters.OrderingFilter',
         ],
 })
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Bazarche',
+    'DESCRIPTION': 'This is an online shop',
+    'VERSION':'1.2.0',
+
+}
 
 CACHES = {
     'default':
     {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'bazarche-cache',
-        'TIMEOUT': 300,
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': 'redis://127.0.0.1:6379/1',
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        }
+    }
+}
+
+CELERY_BROKER_URL = 'redis://127.0.0.1:6379/0'
+
+CELERY_BEAT_SCHEDULE = {
+    'send_email': {
+        'task':
+        'tasks.send_deactivation_email',
+        'schedule': crontab(hour=2, minute=0),
     }
 }
 AUTH_PASSWORD_VALIDATORS = [

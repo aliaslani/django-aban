@@ -1,9 +1,9 @@
-from collections.abc import Sequence
 
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView, detail
 from rest_framework.authentication import BasicAuthentication, SessionAuthentication
 from rest_framework.decorators import api_view, action, permission_classes
@@ -25,6 +25,10 @@ from .services import PricingService, ProductService
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.pagination import PageNumberPagination
 from apps.shop.paginations import StandardPagination
+from django.core.cache import cache
+from django.views.decorators.cache import cache_page
+from apps.shop.tasks import send_deactivation_email
+
 # def product_list(request):
 #     products = Prouct.object.all()
 #     return render(request, 'product_list.html', {'products':products})
@@ -136,19 +140,26 @@ def health_check(request):
 @api_view(['GET','POST'])
 def product_list(request):
     if request.method == 'GET':
+        cached_products = cache.get('products')
+        if cached_products: 
+            return Response(
+            cached_products
+        )
         products = Product.objects.select_related("category").all()
         serializer = ProductSerializer(products, many=True)
+        cache.set('products', serializer.data, timeout=60*5)
         return Response(
             serializer.data
         )
     serializer = ProductSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     serializer.save()
+    cache.delete('products')
     return Response(
         serializer.data,
         status = status.HTTP_201_CREATED
     )
-
+@cache_page(60 * 5)
 @api_view(['GET','PUT','PATCH','DELETE'])
 def product_detail(request, pk):
     product = get_object_or_404(Product, pk=pk)
@@ -168,11 +179,11 @@ def product_detail(request, pk):
     )
 
 
-
+@method_decorator(cache_page(60 * 5), name='dispatch')
 class ProductViewSet(ModelViewSet):
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend] 
     filterset_class = ProductFilter
     search_fields = [
@@ -188,12 +199,13 @@ class ProductViewSet(ModelViewSet):
     ordering = ['-created_at', '-id']
 
     pagination_class = StandardPagination
-
+    
     def get_permissions(self):
         if self.action in [
             'list',
             'get',
-            'available'
+            'available',
+            'deactivate'
             ]:
             return [AllowAny()]
         return [IsAdminOrReadOnly()]
@@ -215,11 +227,13 @@ class ProductViewSet(ModelViewSet):
             serializer.data
         )
 
-    @action(methods=['post'], detail=True, permission_classes=[IsAdminUser])
+    @action(methods=['post'], detail=True, permission_classes=[AllowAny])
     def deactivate(self, request, pk=None):
         product= self.get_object()
         product.is_active = False
         product.save(update_fields=['is_active'])
+        send_deactivation_email.delay(subject='product deactivated', to='admin@bazarche.ir', 
+        content=f'product {product} has been deactivated')
         return Response(
             {"message": "Product deactivate"},
             status=status.HTTP_200_OK
@@ -249,3 +263,6 @@ class ProfileAPIView(APIView):
 
             }
         )
+
+
+        
